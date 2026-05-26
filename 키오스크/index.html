@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>햇살 가득 카페놀이 키오스크</title>
+    <!-- Tailwind CSS for modern utility-first styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for adorable UI icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Tone.js for browser-synthesized playful sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone.js/14.8.49/Tone.js"></script>
+    
+    <style>
+        /* 요청하신 아기자기한 손글씨체 적용 */
+        @font-face {
+            font-family: 'OngleipStudyWell';
+            src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2411-3@1.0/Ownglyph_StudyHard-Rg.woff2') format('woff2');
+            font-weight: normal;
+            font-display: swap;
+        }
+
+        body {
+            font-family: 'OngleipStudyWell', sans-serif;
+            margin: 0;
+            padding: 0;
+            user-select: none; /* 아이들이 조작할 때 텍스트 드래그 방지 */
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* 쫀득쫀득하고 기분 좋은 버튼 바운스 피드백 효과 */
+        .btn-bounce:active {
+            transform: scale(0.92);
+        }
+
+        @keyframes bounce-slow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .animate-bounce-slow {
+            animation: bounce-slow 3s infinite ease-in-out;
+        }
+
+        /* 부드러운 유아용 그림자 및 쿠폰 스티커 점선 */
+        .kids-shadow {
+            box-shadow: 0 10px 0px rgba(0, 0, 0, 0.05), 0 15px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .kids-border {
+            border: 4px dashed #FFD166;
+        }
+
+        /* 귀여운 스크롤바 디자인 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(251, 133, 0, 0.4);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<!-- 브라우저 구동 시 같은 폴더에 있는 background.jpg를 최우선으로 탐색하여 인라인 스타일로 투명 배경 주입 -->
+<body class="flex items-center justify-center p-2 sm:p-4 min-h-screen transition-all duration-500 relative bg-cover bg-center" id="app-background" style="background-image: url('background.jpg');">
+
+    <!-- 기본 안내용 파스텔 무지개 레이어 (background.jpg가 로딩되기 전 혹은 로드 실패 시에만 부드럽게 배경을 채워줍니다) -->
+    <div id="default-bg-overlay" class="absolute inset-0 bg-gradient-to-tr from-[#FFF3F3] via-[#FFFDF0] to-[#F3FAFF] z-0 transition-opacity duration-700"></div>
+
+    <div class="w-full max-w-6xl z-10 flex flex-col items-center">
+        <!-- 상단 헤더 영역 -->
+        <header class="w-full max-w-5xl flex justify-between items-center mb-4 px-4 py-2 bg-white/70 backdrop-blur-md rounded-2xl border-2 border-pink-100 shadow-sm">
+            <div class="flex items-center space-x-3">
+                <span class="text-4xl animate-bounce-slow">🧸</span>
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-bold text-pink-500 tracking-wide">내 맘대로 카페 키오스크</h1>
+                    <p class="text-xs sm:text-sm text-gray-500 font-semibold">맛있는 역할놀이를 재미있게 즐겨봐요!</p>
+                </div>
+            </div>
+            
+            <div class="flex space-x-2">
+                <!-- 사운드 제어 및 배경 설정 버튼 -->
+                <button onclick="toggleSound()" id="sound-btn" class="p-3 bg-yellow-100 hover:bg-yellow-200 text-yellow-600 rounded-full transition-all btn-bounce" title="소리 켜기/끄기">
+                    <i class="fas fa-volume-up text-lg"></i>
+                </button>
+                <button onclick="openConfig()" class="p-3 bg-pink-100 hover:bg-pink-200 text-pink-600 rounded-full transition-all btn-bounce" title="배경 및 옵션 설정">
+                    <i class="fas fa-cog text-lg animate-spin" style="animation-duration: 10s"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- 메인 인터페이스 (배경 이미지가 부드럽게 비치도록 반투명 글래스모피즘 디자인 적용) -->
+        <main class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- 왼쪽 메뉴 영역: 카테고리 & 상품 목록 (8개 그리드 영역 확보) -->
+            <section class="lg:col-span-8 bg-white/80 backdrop-blur-lg rounded-3xl p-4 sm:p-6 shadow-xl border-4 border-white/50 relative overflow-hidden flex flex-col min-h-[580px]">
+                
+                <!-- 카테고리 선택 탭 -->
+                <div class="flex space-x-2 mb-6 overflow-x-auto pb-2" id="category-container">
+                    <button onclick="switchCategory('all')" class="category-tab active px-5 py-3 rounded-2xl text-lg font-bold transition-all whitespace-nowrap bg-pink-400 text-white shadow-md transform scale-105">
+                        🌈 전체 메뉴
+                    </button>
+                    <button onclick="switchCategory('drink')" class="category-tab px-5 py-3 rounded-2xl text-lg font-bold transition-all whitespace-nowrap bg-pink-100 text-pink-600 hover:bg-pink-200">
+                        🍹 시원한 음료
+                    </button>
+                    <button onclick="switchCategory('dessert')" class="category-tab px-5 py-3 rounded-2xl text-lg font-bold transition-all whitespace-nowrap bg-amber-100 text-amber-700 hover:bg-amber-200">
+                        🍰 달콤 디저트
+                    </button>
+                    <button onclick="switchCategory('snack')" class="category-tab px-5 py-3 rounded-2xl text-lg font-bold transition-all whitespace-nowrap bg-green-100 text-green-700 hover:bg-green-200">
+                        🥨 맛있는 간식
+                    </button>
+                </div>
+
+                <!-- 상품 목록 스크롤 뷰 -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 overflow-y-auto max-h-[440px] pr-2 flex-grow" id="product-grid">
+                    <!-- 자바스크립트를 통해 동적으로 생성됩니다 -->
+                </div>
+
+                <!-- 우측 하단 꾸미기 데코 일러스트 -->
+                <div class="absolute bottom-2 right-4 opacity-15 pointer-events-none text-right">
+                    <span class="text-7xl">🍓🍪🍩</span>
+                </div>
+            </section>
+
+            <!-- 오른쪽 영수증 및 주문하기 영역 (4개 그리드 영역 확보) -->
+            <section class="lg:col-span-4 bg-white/95 backdrop-blur-lg rounded-3xl p-4 sm:p-5 shadow-xl border-4 border-yellow-200 flex flex-col h-[580px] justify-between relative">
+                
+                <!-- 장바구니 상단 타이틀 -->
+                <div class="border-b-2 border-dashed border-gray-200 pb-3 flex justify-between items-center">
+                    <h3 class="text-xl font-bold text-gray-700 flex items-center">
+                        <i class="fas fa-shopping-basket text-pink-400 mr-2 text-xl"></i> 내가 고른 바구니
+                    </h3>
+                    <span class="bg-pink-100 text-pink-600 font-bold px-2.5 py-0.5 rounded-full text-xs" id="cart-count">0개</span>
+                </div>
+
+                <!-- 담은 상품 동적 렌더링 박스 -->
+                <div class="flex-grow overflow-y-auto my-3 space-y-3 pr-1" id="cart-items">
+                    <!-- 기본 빈 장바구니 상태화면 -->
+                    <div class="flex flex-col items-center justify-center h-full text-gray-400 space-y-2 py-8">
+                        <span class="text-5xl">🛒</span>
+                        <p class="text-base font-bold">원하는 음식을 터치하면</p>
+                        <p class="text-xs text-gray-400">여기에 쏙 담겨요!</p>
+                    </div>
+                </div>
+
+                <!-- 합계 결산 및 작동 단추 -->
+                <div class="border-t-2 border-dashed border-gray-200 pt-3">
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="text-base font-bold text-gray-500">내야 할 금액</span>
+                        <span class="text-2xl font-bold text-pink-600" id="cart-total">0원</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="clearCart()" class="py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-2xl font-bold transition-all text-sm btn-bounce">
+                            🗑️ 처음부터 다시
+                        </button>
+                        <button onclick="openPaymentModal()" class="py-3 bg-gradient-to-r from-pink-400 to-yellow-400 hover:from-pink-500 hover:to-yellow-500 text-white rounded-2xl font-bold text-base transition-all shadow-md btn-bounce flex items-center justify-center space-x-1">
+                            <span>💸 주문할래요</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 디저트 / 음료 커스텀 추가옵션 모달 -->
+    <div id="option-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl transform scale-95 transition-all border-4 border-pink-200">
+            <div class="text-right">
+                <button onclick="closeOptionModal()" class="text-gray-400 hover:text-gray-600 text-2xl font-bold">&times;</button>
+            </div>
+            
+            <div class="text-center mb-4">
+                <span id="opt-emoji" class="text-6xl block mb-2 animate-bounce-slow">🍓</span>
+                <h4 id="opt-title" class="text-2xl font-bold text-gray-800">딸기 주스</h4>
+                <p id="opt-price" class="text-pink-500 font-semibold">3,000원</p>
+            </div>
+
+            <!-- 모의 가상 옵션 (체크 시 아기자기한 재미가 늘어납니다) -->
+            <div class="space-y-4 my-4">
+                <div>
+                    <span class="text-sm font-bold text-gray-500 block mb-1.5">🧁 가상 추가 옵션</span>
+                    <div class="grid grid-cols-3 gap-2" id="option-choices">
+                        <button onclick="selectOption('ice')" id="opt-ice" class="py-2.5 rounded-xl border-2 border-sky-100 hover:border-sky-300 bg-sky-50 text-sky-700 font-bold text-xs transition-all flex flex-col items-center">
+                            <span>🧊 얼음 퐁당</span>
+                        </button>
+                        <button onclick="selectOption('sweet')" id="opt-sweet" class="py-2.5 rounded-xl border-2 border-amber-100 hover:border-amber-300 bg-amber-50 text-amber-700 font-bold text-xs transition-all flex flex-col items-center">
+                            <span>🍯 시럽 달콤</span>
+                        </button>
+                        <button onclick="selectOption('rainbow')" id="opt-rainbow" class="py-2.5 rounded-xl border-2 border-purple-100 hover:border-purple-300 bg-purple-50 text-purple-700 font-bold text-xs transition-all flex flex-col items-center">
+                            <span>🌈 스프링클</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="addSelectedToCart()" class="w-full py-3.5 bg-gradient-to-r from-pink-400 to-rose-400 hover:from-pink-500 hover:to-rose-500 text-white font-bold rounded-2xl shadow-md transition-all btn-bounce text-base">
+                😋 장바구니에 담기
+            </button>
+        </div>
+    </div>
+
+    <!-- 결제 단말기 역할놀이 인터페이스 모달 -->
+    <div id="payment-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-7 shadow-2xl relative border-4 border-yellow-300 overflow-hidden">
+            
+            <div class="flex justify-between items-center mb-4 pb-2 border-b-2 border-dashed border-gray-100">
+                <h3 class="text-xl font-bold text-gray-700">💳 모의 카드 결제기</h3>
+                <button onclick="closePaymentModal()" class="text-gray-400 hover:text-gray-600 text-2xl font-bold">&times;</button>
+            </div>
+
+            <!-- 1단계: 카드 삽입 연출 -->
+            <div id="pay-step-1" class="text-center space-y-6 py-6">
+                <p class="text-lg font-bold text-gray-600">아래의 <span class="text-pink-500">장난감 카드</span>를 터치해 단말기에 꽂아주세요!</p>
+                
+                <div class="relative w-48 h-48 mx-auto bg-gray-100 rounded-2xl border-4 border-gray-300 flex items-center justify-center shadow-inner">
+                    <div class="absolute top-2 w-32 h-2 bg-slate-700 rounded-full"></div>
+                    <div class="text-center text-xs text-gray-400 font-bold">
+                        <i class="fas fa-credit-card text-4xl mb-2 text-slate-400"></i>
+                        <p>여기에 밀어넣기</p>
+                    </div>
+
+                    <!-- 가상 터치 슬라이드 결제 카드 -->
+                    <div id="virtual-card" onclick="processMockPayment()" class="absolute -bottom-8 w-28 h-18 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-xl p-2 text-white text-left shadow-lg cursor-pointer transform hover:translate-y-[-20px] transition-all duration-300 animate-bounce">
+                        <div class="w-6 h-4 bg-yellow-300 rounded-sm mb-1"></div>
+                        <p class="text-[8px] font-bold">어린이 전용 햇살카드</p>
+                    </div>
+                </div>
+
+                <div class="bg-yellow-50 rounded-2xl p-3 text-xs text-yellow-800 font-semibold">
+                    💡 카드를 클릭하면 삐빅- 소리와 함께 실감 나는 역할놀이가 시작됩니다!
+                </div>
+            </div>
+
+            <!-- 2단계: 결제 성공 영수증 출력 -->
+            <div id="pay-step-2" class="text-center hidden space-y-4">
+                <span class="text-6xl block animate-bounce-slow">🎉</span>
+                <h4 class="text-2xl font-bold text-green-500">결제가 끝났어요!</h4>
+                <p class="text-sm text-gray-600 font-bold">꼬마 영수증이 지지직~ 발행 중입니다!</p>
+
+                <div class="bg-gray-50 max-h-64 overflow-y-auto p-4 rounded-xl border-2 border-gray-200 font-mono text-left text-xs text-gray-700 space-y-2 max-w-xs mx-auto shadow-inner kids-border relative" id="receipt-area">
+                    <div class="text-center border-b border-dashed border-gray-300 pb-2">
+                        <h5 class="font-bold text-sm">🧸 햇살 키즈 카페 🧸</h5>
+                        <p class="text-[10px] text-gray-400">대표자: 꼬마 사장님</p>
+                    </div>
+                    <div class="space-y-1 text-[11px]" id="receipt-items-list">
+                        <!-- 영수증에 표기될 주문 내역 -->
+                    </div>
+                    <div class="border-t border-dashed border-gray-300 pt-2 space-y-1">
+                        <div class="flex justify-between">
+                            <span>합계 가치</span>
+                            <span id="receipt-subtotal">0원</span>
+                        </div>
+                        <div class="flex justify-between font-bold text-pink-500">
+                            <span>합 계 금 액</span>
+                            <span id="receipt-total">0원</span>
+                        </div>
+                    </div>
+                    <!-- 모의 단골 쿠폰 스탬프 적립 캐릭터 -->
+                    <div class="border-t border-dashed border-gray-300 pt-2 text-center">
+                        <p class="text-[10px] text-amber-500 font-bold">🎁 보너스 쿠폰 도장</p>
+                        <div class="flex justify-center space-x-1.5 mt-1" id="stamp-container">
+                            <!-- 적립 개수 스탬프 -->
+                        </div>
+                    </div>
+                    <p class="text-center text-[9px] text-gray-400 mt-2">이용해 주셔서 고마워요! 또 만나요!</p>
+                </div>
+
+                <div class="flex space-x-2">
+                    <button onclick="printReceipt()" class="flex-1 py-3 bg-indigo-500 hover:bg-indigo-600 text-white rounded-2xl font-bold transition-all text-sm btn-bounce">
+                        🖨/💾 영수증 보관하기
+                    </button>
+                    <button onclick="closePaymentModal()" class="flex-1 py-3 bg-pink-500 hover:bg-pink-600 text-white rounded-2xl font-bold transition-all text-sm btn-bounce">
+                        처음 화면으로
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 환경 설정 모달 (배경 이미지 주소 커스텀) -->
+    <div id="config-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-4 border-slate-200">
+            <div class="flex justify-between items-center mb-4 pb-2 border-b border-gray-100">
+                <h4 class="text-xl font-bold text-slate-700">⚙️ 키오스크 배경 설정 도우미</h4>
+                <button onclick="closeConfig()" class="text-gray-400 hover:text-gray-600 text-2xl font-bold">&times;</button>
+            </div>
+
+            <div class="space-y-4">
+                <p class="text-xs text-gray-500 leading-relaxed font-semibold">
+                    이 키오스크 앱은 외부 이미지 파일을 투명하게 보여주는 글래스모피즘 화면을 가지고 있습니다. 파일 이름을 수정하거나 위치를 바꾼 경우 아래에서 실시간으로 연결을 조절할 수 있습니다.
+                </p>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-600 mb-1">🖼️ 배경 이미지 경로/파일명</label>
+                    <input type="text" id="bg-url-input" placeholder="background.jpg" class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-pink-300 outline-none text-xs">
+                </div>
+
+                <div class="border-t border-gray-100 pt-3">
+                    <label class="block text-sm font-bold text-slate-600 mb-1">💻 내 폴더 이미지 바로 지정</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="applyBgPreset('local_same')" class="py-2.5 bg-pink-50 hover:bg-pink-100 text-[11px] font-bold rounded-xl text-pink-700 border border-pink-200">
+                            🔗 background.jpg (현재 권장)
+                        </button>
+                        <button onclick="applyBgPreset('playroom')" class="py-2.5 bg-slate-100 hover:bg-slate-200 text-[11px] font-bold rounded-xl text-slate-700">
+                            🎈 샘플 놀이방 배경
+                        </button>
+                    </div>
+                </div>
+
+                <div class="border-t border-gray-100 pt-3">
+                    <label class="block text-sm font-bold text-slate-600 mb-1">🎚️ 기본 파스텔톤 보조막 투명도</label>
+                    <input type="range" id="overlay-opacity" min="0" max="100" value="0" class="w-full accent-pink-500" oninput="changeOverlayOpacity(this.value)">
+                    <div class="flex justify-between text-[10px] text-gray-400">
+                        <span>배경 사진 선명히 (0)</span>
+                        <span>파스텔 보조색 가득 (100)</span>
+                    </div>
+                </div>
+
+                <div class="border-t border-gray-100 pt-3 flex space-x-2">
+                    <button onclick="saveConfig()" class="flex-1 py-3 bg-pink-500 hover:bg-pink-600 text-white font-bold rounded-xl text-sm transition-all">
+                        설정 저장하기
+                    </button>
+                    <button onclick="resetConfig()" class="py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-xl text-sm transition-all">
+                        초기화
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 알림 팝업 전용 토스트 메시지 레이어 -->
+    <div id="toast" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-slate-800 text-white rounded-full text-sm font-bold z-50 shadow-xl opacity-0 transition-all duration-300 pointer-events-none">
+        장바구니에 추가되었습니다!
+    </div>
+
+    <script>
+        // --- 1. 앱 전역 환경 변수 ---
+        let cart = [];
+        let selectedProduct = null;
+        let selectedOptions = { ice: false, sweet: false, rainbow: false };
+        let soundEnabled = true;
+        let currentCategory = 'all';
+        
+        // 동일 폴더 내의 'background.jpg'를 첫 로딩 기본 이미지로 할당
+        let currentBackground = 'background.jpg'; 
+        let totalStamps = 0;
+
+        // 오디오 인터페이스용 Tone.js 신디사이저 셋업
+        let synth;
+        try {
+            synth = new Tone.Synth().toDestination();
+        } catch(e) {
+            console.log("Audio Context Setup ready for user gesture.");
+        }
+
+        // 한국어 음성 도우미 (TTS)
+        function speak(text) {
+            if (!soundEnabled) return;
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); // 딜레이 누적 방지용 초기화
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'ko-KR';
+                utterance.rate = 1.15; // 아이들이 느끼기에 발랄하고 흥미를 유도하는 어조 속도
+                utterance.pitch = 1.25; // 낭랑하고 귀여운 목소리 톤
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // 각종 이펙트 효과음 플레이
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                
+                if (type === 'click') {
+                    synth.triggerAttackRelease("C5", "16n");
+                } else if (type === 'beep') {
+                    synth.triggerAttackRelease("E6", "8n");
+                } else if (type === 'card-ok') {
+                    const now = Tone.now();
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.15);
+                    synth.triggerAttackRelease("G5", "16n", now + 0.3);
+                    synth.triggerAttackRelease("C6", "8n", now + 0.45);
+                } else if (type === 'clear') {
+                    synth.triggerAttackRelease("F4", "8n");
+                }
+            } catch(e) {
+                console.log("Audio sound synthesiser loading pending gesture", e);
+            }
+        }
+
+        // --- 2. 아기자기한 이모지 매칭 메뉴 세팅 ---
+        const products = [
+            { id: 1, name: "새콤달콤 딸기 주스", price: 3000, emoji: "🍓", category: "drink" },
+            { id: 2, name: "달콤 가득 초코 우유", price: 2500, emoji: "🍫", category: "drink" },
+            { id: 3, name: "몽실 구름 에이드", price: 3500, emoji: "☁️", category: "drink" },
+            { id: 4, name: "뽀로로 보리차", price: 1200, emoji: "🐧", category: "drink" },
+            { id: 5, name: "레인보우 조각 케이크", price: 4500, emoji: "🍰", category: "dessert" },
+            { id: 6, name: "순수 바닐라 콘", price: 2000, emoji: "🍦", category: "dessert" },
+            { id: 7, name: "곰돌이 초코 마카롱", price: 1800, emoji: "🐻", category: "dessert" },
+            { id: 8, name: "알록달록 레인보우 마카롱", price: 1800, emoji: "🥯", category: "dessert" },
+            { id: 9, name: "바삭바삭 오븐 쿠키", price: 1500, emoji: "🍪", category: "snack" },
+            { id: 10, name: "달달 치즈 팝콘", price: 2000, emoji: "🍿", category: "snack" },
+            { id: 11, name: "따끈따끈 꿀 호떡", price: 1700, emoji: "🥞", category: "snack" }
+        ];
+
+        // UI 상품 목록 로드
+        function renderProducts() {
+            const grid = document.getElementById('product-grid');
+            grid.innerHTML = '';
+
+            const filtered = products.filter(p => currentCategory === 'all' || p.category === currentCategory);
+
+            filtered.forEach(p => {
+                const card = document.createElement('div');
+                card.className = "bg-white hover:bg-pink-50/50 rounded-2xl p-4 flex flex-col items-center text-center justify-between border-2 border-pink-100 hover:border-pink-300 transition-all duration-200 cursor-pointer kids-shadow btn-bounce relative";
+                card.onclick = () => openOptionModal(p);
+                
+                card.innerHTML = `
+                    <span class="text-5xl mb-2 block animate-bounce-slow" style="animation-delay: ${p.id * 0.1}s">${p.emoji}</span>
+                    <h4 class="font-bold text-gray-700 text-sm sm:text-base leading-snug">${p.name}</h4>
+                    <p class="text-pink-500 font-extrabold text-sm mt-1">${p.price.toLocaleString()}원</p>
+                    <div class="absolute bottom-1 right-2 text-pink-300 opacity-60 text-xs font-bold">+ 담기</div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // 상단 탭 필터링 변경
+        function switchCategory(cat) {
+            playSound('click');
+            currentCategory = cat;
+            document.querySelectorAll('.category-tab').forEach(btn => {
+                btn.classList.remove('bg-pink-400', 'text-white', 'shadow-md', 'scale-105');
+                btn.classList.add('bg-pink-100', 'text-pink-600');
+            });
+
+            const activeBtn = event.currentTarget;
+            activeBtn.classList.remove('bg-pink-100', 'text-pink-600');
+            activeBtn.classList.add('bg-pink-400', 'text-white', 'shadow-md', 'scale-105');
+
+            renderProducts();
+        }
+
+        // 상세 가상 옵션 다이얼로그 호출
+        function openOptionModal(product) {
+            playSound('click');
+            selectedProduct = product;
+            selectedOptions = { ice: false, sweet: false, rainbow: false };
+
+            ['ice', 'sweet', 'rainbow'].forEach(opt => {
+                const btn = document.getElementById(`opt-${opt}`);
+                btn.className = btn.className.replace('bg-pink-500 text-white border-pink-500', 'border-gray-100 bg-gray-50');
+            });
+
+            document.getElementById('opt-emoji').innerText = product.emoji;
+            document.getElementById('opt-title').innerText = product.name;
+            document.getElementById('opt-price').innerText = `${product.price.toLocaleString()}원`;
+
+            document.getElementById('option-modal').classList.remove('hidden');
+            
+            speak(`${product.name}을 선택했군요! 추가할 단짝 옵션들을 골라주세요.`);
+        }
+
+        function closeOptionModal() {
+            document.getElementById('option-modal').classList.add('hidden');
+        }
+
+        // 옵션 버튼 켜기/끄기 교체
+        function selectOption(opt) {
+            playSound('click');
+            selectedOptions[opt] = !selectedOptions[opt];
+            const btn = document.getElementById(`opt-${opt}`);
+
+            if (selectedOptions[opt]) {
+                btn.classList.remove('bg-sky-50', 'text-sky-700', 'border-sky-100', 'bg-amber-50', 'text-amber-700', 'border-amber-100', 'bg-purple-50', 'text-purple-700', 'border-purple-100');
+                btn.classList.add('bg-pink-500', 'text-white', 'border-pink-500');
+            } else {
+                if (opt === 'ice') btn.className = "py-2.5 rounded-xl border-2 border-sky-100 hover:border-sky-300 bg-sky-50 text-sky-700 font-bold text-xs transition-all flex flex-col items-center";
+                if (opt === 'sweet') btn.className = "py-2.5 rounded-xl border-2 border-amber-100 hover:border-amber-300 bg-amber-50 text-amber-700 font-bold text-xs transition-all flex flex-col items-center";
+                if (opt === 'rainbow') btn.className = "py-2.5 rounded-xl border-2 border-purple-100 hover:border-purple-300 bg-purple-50 text-purple-700 font-bold text-xs transition-all flex flex-col items-center animate-none";
+            }
+        }
+
+        // 최종 장바구니 배열에 등록
+        function addSelectedToCart() {
+            const optionStringList = [];
+            let extraCost = 0;
+            if (selectedOptions.ice) optionStringList.push("🧊얼음퐁당");
+            if (selectedOptions.sweet) optionStringList.push("🍯달콤시럽");
+            if (selectedOptions.rainbow) optionStringList.push("🌈스프링클");
+
+            const optionText = optionStringList.length > 0 ? `(${optionStringList.join(', ')})` : '';
+
+            cart.push({
+                ...selectedProduct,
+                customOptions: optionText,
+                finalPrice: selectedProduct.price + extraCost,
+                cartId: Date.now()
+            });
+
+            closeOptionModal();
+            updateCart();
+            showToast(`${selectedProduct.emoji} 바구니에 골라담았어요!`);
+            speak(`${selectedProduct.name} 넣기 완료!`);
+        }
+
+        // 장바구니 목록 새로 렌더링
+        function updateCart() {
+            const container = document.getElementById('cart-items');
+            const cartCount = document.getElementById('cart-count');
+            const cartTotal = document.getElementById('cart-total');
+
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-full text-gray-400 space-y-2 py-8">
+                        <span class="text-5xl">🛒</span>
+                        <p class="text-base font-bold">원하는 음식을 터치하면</p>
+                        <p class="text-xs text-gray-400">여기에 쏙 담겨요!</p>
+                    </div>
+                `;
+                cartCount.innerText = "0개";
+                cartTotal.innerText = "0원";
+                return;
+            }
+
+            container.innerHTML = '';
+            let total = 0;
+            cart.forEach(item => {
+                total += item.finalPrice;
+                const div = document.createElement('div');
+                div.className = "flex items-center justify-between p-3 bg-white border border-pink-100 rounded-2xl shadow-sm";
+                div.innerHTML = `
+                    <div class="flex items-center space-x-2">
+                        <span class="text-2.5xl">${item.emoji}</span>
+                        <div>
+                            <p class="font-bold text-xs sm:text-sm text-gray-800 leading-tight">${item.name}</p>
+                            <p class="text-[10px] text-pink-400 font-bold leading-none mt-1">${item.customOptions}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-xs font-bold text-gray-600">${item.finalPrice.toLocaleString()}원</span>
+                        <button onclick="removeFromCart(${item.cartId})" class="text-rose-400 hover:text-rose-600 text-lg p-1">
+                            <i class="fas fa-times-circle"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+
+            cartCount.innerText = `${cart.length}개`;
+            cartTotal.innerText = `${total.toLocaleString()}원`;
+        }
+
+        function removeFromCart(cartId) {
+            playSound('click');
+            cart = cart.filter(item => item.cartId !== cartId);
+            updateCart();
+        }
+
+        function clearCart() {
+            if (cart.length === 0) return;
+            playSound('clear');
+            cart = [];
+            updateCart();
+            showToast("장바구니를 시원하게 싹 비웠어요!");
+            speak("처음부터 다시 먹고 싶은 것들을 골라봅시다!");
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 1800);
+        }
+
+        // 효과음 재생 모드 토글 스위치
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('sound-btn');
+            if (soundEnabled) {
+                btn.innerHTML = '<i class="fas fa-volume-up text-lg"></i>';
+                btn.className = "p-3 bg-yellow-100 hover:bg-yellow-200 text-yellow-600 rounded-full transition-all btn-bounce";
+                showToast("소리를 활성화했어요 🔊");
+            } else {
+                btn.innerHTML = '<i class="fas fa-volume-mute text-lg"></i>';
+                btn.className = "p-3 bg-slate-200 text-slate-500 rounded-full transition-all btn-bounce";
+                showToast("소리를 무음으로 변경했어요 🔇");
+            }
+        }
+
+        // 카드 모의 승인 시스템 작동
+        function openPaymentModal() {
+            if (cart.length === 0) {
+                showToast("음식을 한 개 이상 선택해주세요! 🧁");
+                speak("바구니에 먹고 싶은 음식을 먼저 가득 넣어주세요.");
+                return;
+            }
+            playSound('click');
+            
+            document.getElementById('pay-step-1').classList.remove('hidden');
+            document.getElementById('pay-step-2').classList.add('hidden');
+            document.getElementById('payment-modal').classList.remove('hidden');
+
+            const card = document.getElementById('virtual-card');
+            card.style.transform = 'translateY(0)';
+            card.style.pointerEvents = 'auto';
+
+            speak("장난감 신용카드를 가볍게 눌러 기계에 넣어주세요!");
+        }
+
+        function closePaymentModal() {
+            document.getElementById('payment-modal').classList.add('hidden');
+        }
+
+        // 카드 터치 시 리더기로의 슬라이딩 액션 
+        function processMockPayment() {
+            const card = document.getElementById('virtual-card');
+            card.style.pointerEvents = 'none'; 
+            
+            // 카드가 스르륵 올라가 꽂히는 무빙 효과 연출
+            card.style.transform = 'translateY(-140px)';
+            
+            playSound('click');
+            speak("카드가 들어왔어요! 삑 소리가 날 때까지 조금만 기다려주세요.");
+
+            setTimeout(() => {
+                playSound('card-ok');
+                speak("와아! 결제가 끝났어요! 주방에서 음식을 열심히 만들어 드릴게요!");
+
+                document.getElementById('pay-step-1').classList.add('hidden');
+                document.getElementById('pay-step-2').classList.remove('hidden');
+
+                buildReceipt();
+            }, 1800);
+        }
+
+        // 영수증 시뮬레이션 및 마일리 도장(스탬프) 생성기
+        function buildReceipt() {
+            const listContainer = document.getElementById('receipt-items-list');
+            listContainer.innerHTML = '';
+            
+            let subtotal = 0;
+            cart.forEach(item => {
+                subtotal += item.finalPrice;
+                const row = document.createElement('div');
+                row.className = "flex justify-between";
+                row.innerHTML = `
+                    <span>${item.emoji} ${item.name.substring(0, 10)}${item.customOptions ? '<br><span class="text-[9px] text-gray-400">' + item.customOptions + '</span>':''}</span>
+                    <span>1개 / ${item.finalPrice.toLocaleString()}원</span>
+                `;
+                listContainer.appendChild(row);
+            });
+
+            document.getElementById('receipt-subtotal').innerText = `${subtotal.toLocaleString()}원`;
+            document.getElementById('receipt-total').innerText = `${subtotal.toLocaleString()}원`;
+
+            // 도장 찍기 구조 (구매 상품 수량만큼 도장이 꽝! 최대 5개)
+            const stampContainer = document.getElementById('stamp-container');
+            stampContainer.innerHTML = '';
+            const stampCount = Math.min(cart.length, 5);
+            for (let i = 0; i < 5; i++) {
+                const stamp = document.createElement('span');
+                stamp.className = "w-6 h-6 rounded-full flex items-center justify-center border text-[11px] font-bold";
+                if (i < stampCount) {
+                    stamp.className += " bg-pink-100 border-pink-300 text-pink-500 animate-pulse";
+                    stamp.innerText = "💮";
+                } else {
+                    stamp.className += " bg-gray-100 border-gray-200 text-gray-300";
+                    stamp.innerText = `${i+1}`;
+                }
+                stampContainer.appendChild(stamp);
+            }
+
+            totalStamps += stampCount;
+
+            // 성공하면 보관 바구니 리셋
+            cart = [];
+            updateCart();
+        }
+
+        // 텍스트 클립보드 복사 폴백 처리
+        function printReceipt() {
+            playSound('click');
+            const receiptText = document.getElementById('receipt-area').innerText;
+            
+            const el = document.createElement('textarea');
+            el.value = receiptText;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+
+            showToast("영수증이 가상의 가방 속으로 들어갔어요! 🖨️");
+            speak("영수증을 인쇄해 가방에 안전하게 보관해 두었습니다.");
+        }
+
+        // --- 5. 배경 제어 설정 시스템 ---
+        function openConfig() {
+            playSound('click');
+            document.getElementById('bg-url-input').value = currentBackground;
+            document.getElementById('config-modal').classList.remove('hidden');
+        }
+
+        function closeConfig() {
+            document.getElementById('config-modal').classList.add('hidden');
+        }
+
+        // 입력받은 이미지 주소를 바디 백그라운드로 로드
+        function saveConfig() {
+            const url = document.getElementById('bg-url-input').value.trim();
+            currentBackground = url;
+            
+            const bgBody = document.getElementById('app-background');
+            const defaultOverlay = document.getElementById('default-bg-overlay');
+
+            if (url) {
+                // 역슬래시 주소로 입력할 경우를 위한 슬래시 오토컨버팅 수식 적용
+                const sanitizedUrl = url.replace(/\\/g, '/');
+                bgBody.style.backgroundImage = `url('${sanitizedUrl}')`;
+                
+                // 설정 이미지 파일 적용 시 장벽 컬러 제거 (완전 투명화 0)
+                defaultOverlay.style.opacity = parseFloat(document.getElementById('overlay-opacity').value) / 100;
+                localStorage.setItem('kids_kiosk_bg', sanitizedUrl);
+                showToast("배경 연결 주소를 업데이트했습니다! 📸");
+            } else {
+                bgBody.style.backgroundImage = 'none';
+                defaultOverlay.style.opacity = 1;
+                localStorage.removeItem('kids_kiosk_bg');
+                showToast("기본 무지개 파스텔톤으로 복귀했습니다!");
+            }
+            closeConfig();
+        }
+
+        // 배경 프리셋 셀렉트
+        function applyBgPreset(preset) {
+            const input = document.getElementById('bg-url-input');
+            if (preset === 'local_same') {
+                input.value = "background.jpg";
+                document.getElementById('overlay-opacity').value = 0; // 이미지 연결 시 투명도를 0으로 하여 투명 배경 유지
+            } else if (preset === 'playroom') {
+                input.value = "https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?q=80&w=1200";
+                document.getElementById('overlay-opacity').value = 10;
+            }
+        }
+
+        // 파스텔 보충 막 투명도 핸들러
+        function changeOverlayOpacity(val) {
+            const defaultOverlay = document.getElementById('default-bg-overlay');
+            defaultOverlay.style.opacity = val / 100;
+        }
+
+        function resetConfig() {
+            document.getElementById('bg-url-input').value = 'background.jpg';
+            changeOverlayOpacity(0);
+            document.getElementById('overlay-opacity').value = 0;
+            saveConfig();
+        }
+
+        // 페이지 로드 시 동일 폴더 내의 background.jpg 자동 감지 및 에러 복구
+        window.onload = function() {
+            // [자가 치료 단계] 기존에 남아있던 유효하지 않은 옛날 윈도우 파일 시스템 경로(C:\...) 지우기
+            let savedBg = localStorage.getItem('kids_kiosk_bg');
+            if (savedBg && (savedBg.includes('file://') || savedBg.includes('Users') || savedBg.includes('Desktop'))) {
+                localStorage.removeItem('kids_kiosk_bg');
+                savedBg = 'background.jpg';
+            }
+            
+            const targetBg = savedBg || currentBackground;
+            currentBackground = targetBg;
+            
+            const bgBody = document.getElementById('app-background');
+            const defaultOverlay = document.getElementById('default-bg-overlay');
+
+            // [안정성 최적화 단계] background.jpg를 브라우저가 실제로 읽어올 수 있는지 미리 테스트(Preloader)
+            const preloader = new Image();
+            preloader.src = targetBg;
+            
+            preloader.onload = function() {
+                // 이미지를 읽어들이는데 성공하면 본 배경에 적용하고 오버레이 가림막 해제(0)
+                bgBody.style.backgroundImage = `url('${targetBg}')`;
+                defaultOverlay.style.opacity = 0;
+                document.getElementById('overlay-opacity').value = 0;
+            };
+
+            preloader.onerror = function() {
+                // 혹시 이미지 파일이 없거나 이름이 다른 경우, 화면이 깨지지 않고 예쁜 기본 파스텔톤이 유지되도록 처리
+                bgBody.style.backgroundImage = 'none';
+                defaultOverlay.style.opacity = 1;
+                document.getElementById('overlay-opacity').value = 100;
+            };
+
+            renderProducts();
+
+            // 유아 환영 웰컴 TTS 기동
+            setTimeout(() => {
+                speak("반갑습니다! 햇살 가득 키즈 카페에 온 것을 환영합니다! 맛있는 메뉴를 선택해 주세요!");
+            }, 800);
+        }
+    </script>
+</body>
+</html>
